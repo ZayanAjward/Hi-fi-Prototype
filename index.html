@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shift Prototype</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* VOICE: a calm, shipped transport app for students; glanceable, never preachy.
+   IDEA: a phone beside a "live data console" that fires the real-world triggers (timetable, bus feed, weather, a house move).
+   PICTURE: the live phone, large, with the console and design notes beside it.
+   COLOUR and TYPE: deep route-green with bus-stop amber on pale paper; Space Grotesk titles, DM Sans text.
+   LAYOUT: console | phone | notes on wide screens; phone first on narrow ones. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#EDF1EE,#0D1A16);--panel:light-dark(#FFFFFF,#14241F);--ink:light-dark(#13261F,#E4EEEA);--soft:light-dark(#4A5E57,#A8BDB5);
+ --line:light-dark(#D3DDD8,#284039);--g:#1B4D3E;--g2:#2A7A60;--amb:#F2A93B;--paper:#F6F7F4;--app-ink:#13261F;--app-soft:#52655E}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* Fallback for browsers without light-dark() (e.g. iPhones on iOS 17.4 or older): same colours, picked by the system theme. */
+@supports not (color:light-dark(#000,#fff)){
+ :root{--bg:#EDF1EE;--panel:#FFFFFF;--ink:#13261F;--soft:#4A5E57;--line:#D3DDD8}
+ @media(prefers-color-scheme:dark){:root{--bg:#0D1A16;--panel:#14241F;--ink:#E4EEEA;--soft:#A8BDB5;--line:#284039}}}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'DM Sans',Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Space Grotesk',Arial,sans-serif;line-height:1.1;margin:0}
+.top{padding:28px max(5vw,16px) 8px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline}
+.top h1{font-size:clamp(28px,4vw,42px)}.top p{margin:0;color:var(--soft);max-width:64ch}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 410px minmax(0,1fr);gap:28px;padding:20px max(5vw,16px) 48px;max-width:1360px;margin:0 auto;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px}
+.card h2{font-size:20px;margin-bottom:6px}.card p.sub{margin:0 0 14px;color:var(--soft);font-size:14px}
+.trig{display:flex;flex-direction:column;gap:10px}
+.trig button{all:unset;cursor:pointer;display:grid;grid-template-columns:36px 1fr;gap:10px;align-items:center;padding:12px;border-radius:12px;border:1px solid var(--line);min-height:44px}
+.trig button:hover,.trig button:focus-visible{outline:2px solid var(--g2);outline-offset:1px}
+.trig b{display:block;font-size:15px}.trig .d{font-size:13px;color:var(--soft)}
+.ico{width:36px;height:36px;border-radius:10px;background:var(--g);color:#fff;display:grid;place-items:center;font:700 14px 'Space Grotesk',Arial}
+.ico.a{background:var(--amb);color:#13261F}
+.screens{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.screens button{all:unset;cursor:pointer;font-size:13px;padding:6px 10px;border-radius:99px;border:1px solid var(--line);min-height:28px}
+.screens button[aria-current=true]{background:var(--g);color:#fff;border-color:var(--g)}
+.phone{width:390px;height:800px;border-radius:52px;background:#0B1512;padding:14px;box-shadow:0 30px 60px -20px rgba(10,30,25,.45),inset 0 0 0 2px #2A3B36;margin:0 auto}
+.scr{width:100%;height:100%;border-radius:40px;overflow:hidden;background:var(--paper);color:var(--app-ink);position:relative;display:flex;flex-direction:column}
+.status{display:flex;justify-content:space-between;padding:14px 26px 6px;font:600 14px 'DM Sans',Arial;flex:none}
+.notch{position:absolute;top:22px;left:50%;transform:translateX(-50%);width:110px;height:30px;border-radius:20px;background:#0B1512}
+.body{flex:1;overflow:auto;padding:14px 22px 22px;display:flex;flex-direction:column;gap:12px}
+.body h3{font-size:25px}
+.muted{color:var(--app-soft);font-size:14px;margin:0}
+.btn{all:unset;cursor:pointer;text-align:center;padding:14px;border-radius:14px;background:var(--g);color:#fff;font-weight:700}
+.btn.ghost{background:#fff;color:var(--g);border:1.5px solid var(--g)}
+.btn.amb{background:var(--amb);color:#13261F}
+.btn:focus-visible{outline:3px solid var(--amb);outline-offset:2px}
+.tile{background:#fff;border-radius:16px;padding:14px;border:1px solid #E0E3DD}
+.tile b{display:block}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.tog{width:44px;height:26px;border-radius:99px;background:var(--g);position:relative;flex:none;border:0;cursor:pointer}
+.tog::after{content:"";position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.tog[aria-pressed=false]{background:#B5C0BB}.tog[aria-pressed=false]::after{right:21px}
+.opt{display:grid;grid-template-columns:46px 1fr auto;gap:10px;align-items:center;background:#fff;border:1px solid #E0E3DD;border-radius:14px;padding:12px}
+.opt.best{border:2px solid var(--g)}
+.opt b,.opt .muted{display:block}
+.mode{width:46px;height:46px;border-radius:12px;background:#E4EEE9;color:var(--g);display:grid;place-items:center;font:700 13px 'Space Grotesk',Arial}
+.opt .t{font:700 22px 'Space Grotesk',Arial;text-align:right}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;background:#E4EEE9;color:#1B4D3E;margin-right:4px}
+.tag.amb{background:#FDEBCB;color:#7A4A06}
+.lock{background:#13261F;color:#fff}
+.lock .big{font:700 74px/1 'Space Grotesk',Arial;text-align:center;margin-top:30px}
+.note{background:rgba(255,255,255,.95);color:var(--app-ink);border-radius:20px;padding:14px;margin:0 14px}
+.note .app{font-size:12px;color:var(--app-soft);display:flex;justify-content:space-between}
+.bars{display:flex;align-items:flex-end;gap:10px;height:110px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--app-soft);height:100%;justify-content:flex-end}
+.bars i{display:block;width:100%;border-radius:6px 6px 2px 2px;background:var(--g)}
+.why h2{font-size:22px;margin-bottom:10px}.why ul{margin:0;padding-left:18px}.why li{margin-bottom:8px}
+.foot{padding:0 max(5vw,16px) 32px;color:var(--soft);font-size:13px;max-width:1360px;margin:0 auto}
+@media(max-width:1100px){.wrap{grid-template-columns:1fr;max-width:560px}.phonecol{order:-1}}
+@media(max-width:430px){.phone{width:100%;height:760px;height:clamp(560px,calc(100vh - 24px),760px);height:clamp(560px,calc(100svh - 24px),760px);border-radius:40px;padding:10px}
+ .phonecol{scroll-margin-top:12px}}
+@media(prefers-reduced-motion:reduce){.tog::after{transition:none}}
+</style>
+</head>
+<body>
+<header class="top"><h1>Shift: hi-fi prototype</h1>
+<p>A commute companion for students that steps in when it matters. Fire a live-data trigger on the left and watch the phone respond. The design reasons for each screen are on the right.</p></header>
+<main class="wrap">
+<section class="card" aria-label="Live data console"><h2>Live data console</h2>
+<p class="sub">Simulates what Shift senses: your timetable, location, live bus and train data, the weather, and where you sleep.</p>
+<div class="trig" id="trig"></div><div class="screens" id="nav" aria-label="Jump to screen"></div></section>
+<div class="phonecol"><div class="phone"><div class="scr" id="scr"></div></div></div>
+<section class="card why" id="why" aria-live="polite"></section>
+</main>
+<p class="foot">Prototype for an HCI module practice project. Times, routes and data are sample data.</p>
+<script>
+{
+const S={screen:'welcome',perm:{tt:true,loc:true,live:true,wx:true},budget:2};
+const scr=document.getElementById('scr'),why=document.getElementById('why'),nav=document.getElementById('nav');
+const st=(t='08:02',dark)=>`<div class="status" style="color:${dark?'#fff':'#13261F'}"><span>${t}</span><span>5G  81%</span></div><div class="notch"></div>`;
+const opt=(m,name,sub,time,best,tags='')=>`<div class="opt${best?' best':''}"><span class="mode">${m}</span><div><b>${name}</b><span class="muted">${sub}</span><div>${tags}</div></div><span class="t">${time}</span></div>`;
+const NOTES={
+welcome:['Onboarding: connect, don’t type',['Timetable comes from the university calendar feed, so there’s no manual entry. The paper test showed typing a timetable took over 3 minutes.','Each data source is a separate toggle with a plain reason (requirement NFR3, privacy).','Home is detected from where the phone sleeps, not typed in.'],['FR1','NFR3']],
+today:['Today: one decision, made for you',['Shows the next lecture and the latest time to leave, the thing people actually need.','Options that get you there on time come first, then by time and cost, matching the survey ranking (Q12: journey time 1st, environment 8th).','Walking is marked best only because it is on time, dry and free today; the green choice is never pushed for its own sake.'],['FR2','FR4']],
+leave:['Proactive: “leave in 5”',['Fires from the timetable plus live travel time, not a fixed alarm.','All the information is in the notification itself: 59% read notifications without opening the app (Q14).','One-tap actions on the lock screen; at most 2 nudges a day by default.'],['FR3','NFR1']],
+disrupt:['Disruption: a plan B before you notice',['Live National Rail data shows the 08:41 train from Selly Oak is cancelled. 41% wanted delay alerts (Q13); interviewees P1 and P4 only find out on the platform.','Offers real alternatives nearby: a Lime e-bike 2 minutes away, or walking now.','Says why it’s suggesting each one, so people trust it (Nielsen 1: visibility).'],['FR5','Nielsen 1']],
+rain:['Rain-aware timing',['The weather API shows rain at 08:50, right at the end of the walk. Rain alerts were the most wanted (64%, Q13).','Suggests leaving 6 minutes earlier to stay dry, rather than switching to a car or taxi.','Keeps walking as the default; walking is the most common main way (50%, Q5).'],['FR6']],
+detail:['Comparing options honestly',['Time, cost and reliability are shown first; CO₂ is shown last, in line with what students rank.','Cost is shown up front because cost ranked 3rd of 8 (Q12).','Consistent icons and words across screens (Nielsen 4: consistency).'],['FR4','Nielsen 4']],
+fresh:['Fresh start: the moving-house window',['Shift notices you’ve slept somewhere new for 3 nights. 41% of respondents had moved recently (Q15).','In the survey movers were only slightly less likely to “just go the same way” (56% vs 69%, not significant), but P2 and P3 chose their route when they moved (habit discontinuity). Still being tested.','Invites, never forces: try three routes over two weeks, then keep your favourite.'],['FR7','Habits lecture']],
+recap:['Weekly recap',['Shows on-time arrivals first, then money saved, with CO₂ as a bonus line.','Bars carry words and numbers, not colour alone (WCAG 1.4.1).','No streaks or leaderboards: the concept test showed they felt like homework.'],['FR8','WCAG']],
+settings:['You set the volume',['The notification budget is the user’s choice (0–3 a day); default is 2.','Quiet if nothing has changed: no alert when the usual way is fine.','Each data source can be switched off; core features still work without location (NFR5).'],['NFR1','NFR5']]
+};
+const LAB={welcome:'1 Set up',today:'2 Today',leave:'3 Leave now',disrupt:'4 Disruption',rain:'5 Rain',detail:'6 Compare',fresh:'7 Fresh start',recap:'8 Recap',settings:'9 Settings'};
+const TRIG=[['T','08:02 · lecture at 09:00','Timetable + live journey time','leave'],['B','08:41 train cancelled','National Rail live feed','disrupt'],['W','Rain forecast at 08:50','Weather API','rain'],['N','New place for 3 nights','Location: overnight change','fresh'],['S','Sunday 18:00','Weekly recap','recap']];
+const V={
+welcome:()=>`${st()}<div class="body"><p class="muted">Set up · about 1 minute</p><h3>Let Shift work out your mornings</h3>
+${[['tt','University timetable','to know when you need to be on campus'],['loc','Location','to know where you’re starting from'],['live','Live bus, train and Lime availability','to spot delays and better options'],['wx','Weather','to warn you before rain']].map(([k,t,d])=>`<div class="tile row"><div><b>${t}</b><span class="muted">${d}</span></div><button class="tog" aria-label="${t}" aria-pressed="${S.perm[k]}" data-k="${k}"></button></div>`).join('')}
+<p class="muted">Processed on your phone. Never shared with the university.</p><button class="btn" data-go="today">Connect and continue</button></div>`,
+today:()=>`${st()}<div class="body"><p class="muted">Monday 23 November</p><h3>Leave by 08:31 for your 09:00 lecture</h3><p class="muted">Arts Building, LR3 · from Selly Oak</p>
+${opt('WALK','Walk','Dry until 10:00 · on time','24 min',true,'<span class="tag">Best now · free</span>')}
+${opt('RAIL','Train, 1 stop','Selly Oak 08:41 → University · £3.10','17 min',false,'<span class="tag">On time</span>')}
+${opt('LIME','Lime e-bike','2 bikes at Bournbrook bay · £2.10','12 min')}
+<button class="btn ghost" data-go="detail">Compare in detail</button></div>`,
+leave:()=>`<div class="scr lock" style="border-radius:0">${st('08:20',true)}<div class="big">08:20</div><p style="text-align:center;margin:4px 0 26px;opacity:.85">Monday 23 November</p>
+<div class="note"><div class="app"><b>SHIFT</b><span>now</span></div><p style="margin:6px 0 2px;font-weight:700">Leave by 08:31 for your 09:00</p><p style="margin:0 0 12px;font-size:15px">Walk: dry until 10:00, arrive 08:55.<br>Or the 08:41 train from Selly Oak, 1 stop.</p>
+<div class="row" style="gap:6px"><button class="btn" style="flex:1;padding:10px 4px" data-go="today">I’ll walk</button><button class="btn ghost" style="flex:1;padding:10px 4px" data-go="today">Get train</button><button class="btn ghost" style="flex:1;padding:10px 4px" data-go="today">Already left</button></div></div></div>`,
+disrupt:()=>`${st('08:24')}<div class="body"><div class="tile" style="border:2px solid #F2A93B"><span class="tag amb">Live delay · updated 1 min ago</span><b style="margin-top:8px">Your 08:41 train is cancelled</b><p class="muted" style="margin-top:4px">The next one gets you in at 09:10, after your lecture starts. Here’s what gets you there on time:</p></div>
+${opt('LIME','Lime e-bike','Bay 2 min away · £2.10','12 min',true,'<span class="tag">On time</span>')}
+${opt('WALK','Walk','Leave now · light rain','24 min',false,'<span class="tag">On time · free</span>')}
+${opt('RAIL','Wait for 09:01 train','Arrives 09:10','46 min',false,'<span class="tag amb">10 min late</span>')}
+<button class="btn" data-go="today">Unlock a Lime bike</button></div>`,
+rain:()=>`${st('08:15')}<div class="body"><div class="tile" style="border:2px solid #F2A93B"><span class="tag amb">Weather</span><b style="margin-top:8px">Rain from 08:50</b><p class="muted" style="margin-top:4px">Your usual walk ends at 08:55. Leave 6 minutes earlier and you’ll stay dry.</p></div>
+${opt('WALK','Walk, leave 08:25','Arrive 08:49, dry','24 min',true,'<span class="tag">Stay dry · free</span>')}
+${opt('RAIL','Train at 08:41','1 stop from Selly Oak · £3.10','17 min')}
+<div class="row" style="gap:8px"><button class="btn" style="flex:1" data-go="today">Remind me at 08:25</button><button class="btn ghost" style="flex:1" data-go="today">Not today</button></div></div>`,
+detail:()=>`${st()}<div class="body"><p class="muted">Selly Oak → Arts Building · leave by 08:31</p><h3>Compare your options</h3>
+<div class="tile"><table style="width:100%;font-size:14px;border-collapse:collapse"><tr style="text-align:left;color:#52655E"><th>Way</th><th>Time</th><th>Cost</th><th>On time*</th><th>CO₂</th></tr>
+<tr><td><b>Walk</b></td><td>24 min</td><td>£0</td><td>99%</td><td>0 kg</td></tr><tr><td><b>Train, 1 stop</b></td><td>17 min</td><td>£3.10</td><td>88%</td><td>0.07 kg</td></tr><tr><td><b>Lime e-bike</b></td><td>12 min</td><td>£2.10</td><td>95%</td><td>0.03 kg</td></tr><tr><td><b>Taxi</b></td><td>11 min</td><td>£7.80</td><td>90%</td><td>0.5 kg</td></tr></table>
+<p class="muted" style="margin-top:8px">*How often this way got you in on time over the last 4 weeks.</p></div>
+<button class="btn" data-go="today">Back to today</button></div>`,
+fresh:()=>`${st('19:10')}<div class="body"><span class="tag">New home spotted</span><h3>New place, new routine?</h3><p class="muted">The first few weeks are the easiest time to find a better way in. Try these three over the next two weeks, and we’ll tell you which suited you best.</p>
+${opt('WALK','Week 1: walk','Via Bournbrook · 24 min','Mon–Wed')}
+${opt('LIME','Week 1: Lime e-bike','12 min · £2.10','Thu–Fri')}
+${opt('RAIL','Week 2: train, 1 stop','17 min · £3.10','Mon–Fri')}
+<div class="row" style="gap:8px"><button class="btn" style="flex:1" data-go="today">Try it</button><button class="btn ghost" style="flex:1" data-go="today">Maybe later</button></div></div>`,
+recap:()=>`${st('18:00')}<div class="body"><p class="muted">Your week</p><h3>On time for 9 of 10 lectures</h3>
+<div class="bars" aria-label="Ways you travelled this week">${[['Walk',6],['Train',3],['Lime',1],['Taxi',0]].map(([d,v])=>`<div><span style="font-weight:700;color:#13261F">${v}</span><i style="height:${v?v*14:3}%;${v?'':'background:#C9D3CF'}"></i>${d}</div>`).join('')}</div>
+<div class="tile"><b>Saved this week</b><p class="muted" style="margin-top:4px">£7.80 compared with last week’s taxi · 0.5 kg CO₂ avoided</p></div>
+<div class="tile"><b>Your train was late 2 times</b><p class="muted" style="margin-top:4px">Walking got you in on time every day. Make walking your default when it’s dry?</p><div class="row" style="margin-top:10px;gap:8px"><button class="btn" style="flex:1;padding:10px" data-go="today">Yes</button><button class="btn ghost" style="flex:1;padding:10px" data-go="today">Keep train</button></div></div></div>`,
+settings:()=>`${st()}<div class="body"><h3>Notifications</h3><p class="muted">How many nudges a day, at most?</p>
+<div class="row" style="gap:8px">${[0,1,2,3].map(n=>`<button class="btn ${S.budget===n?'':'ghost'}" style="flex:1;padding:10px" data-b="${n}">${n}</button>`).join('')}</div>
+<div class="tile"><b>Only when something changes</b><p class="muted" style="margin-top:4px">No message if your usual way is fine today.</p></div>
+<div class="tile"><b>Data sources</b><p class="muted" style="margin-top:4px">Timetable on · Location on · Live travel on · Weather on</p></div>
+<button class="btn" data-go="today">Done</button></div>`
+};
+function render(){scr.className='scr';scr.innerHTML=V[S.screen]();const n=NOTES[S.screen];
+ why.innerHTML=`<h2>${n[0]}</h2><p>${n[2].map(t=>`<span class="tag">${t}</span>`).join('')}</p><ul>${n[1].map(x=>`<li>${x}</li>`).join('')}</ul>`;
+ nav.innerHTML=Object.keys(LAB).map(k=>`<button data-nav="${k}" aria-current="${k===S.screen}">${LAB[k]}</button>`).join('');}
+document.getElementById('trig').innerHTML=TRIG.map(([i,t,d,k])=>`<button data-trig="${k}"><span class="ico ${k==='disrupt'||k==='rain'?'a':''}">${i}</span><span><b>${t}</b><span class="d">${d}</span></span></button>`).join('');
+document.body.addEventListener('click',e=>{const t=e.target.closest('[data-go],[data-nav],[data-trig],[data-k],[data-b]');if(!t)return;
+ if(t.dataset.k){S.perm[t.dataset.k]=!S.perm[t.dataset.k];t.setAttribute('aria-pressed',S.perm[t.dataset.k]);return}
+ if(t.dataset.b){S.budget=+t.dataset.b;render();return}
+ S.screen=t.dataset.go||t.dataset.nav||t.dataset.trig;render();
+ // On narrow screens the console sits below the phone: bring the phone back into view so the change is visible.
+ if((t.dataset.nav||t.dataset.trig)&&matchMedia('(max-width:1100px)').matches){const p=document.querySelector('.phonecol'),r=p.getBoundingClientRect();
+  if(r.top<0||r.bottom>innerHeight)p.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});}});
+const h=location.hash.slice(1);if(V[h])S.screen=h;render();
+}
+</script>
+</body>
+</html>
